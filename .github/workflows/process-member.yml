@@ -1,0 +1,161 @@
+name: Process Member Submission
+
+# Issue/comment text and messages derived from it are only ever passed to the shell through
+# env vars ("$VAR"), never pasted in with ${{ }}, so a crafted name or comment can't run commands.
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+jobs:
+  # When admin adds 'approved' label, check for conflicts
+  check-and-add:
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'issues' &&
+      github.event.label.name == 'approved' &&
+      contains(github.event.issue.title, '[New Member]')
+    permissions:
+      contents: write
+      issues: write
+    concurrency:
+      group: family-data
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      ISSUE_URL: ${{ github.event.issue.html_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Check for conflicts
+        id: check
+        env:
+          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: node tools/process-issue.js check
+
+      - name: Handle conflict
+        if: steps.check.outputs.status == 'conflict'
+        env:
+          MESSAGE: ${{ steps.check.outputs.message }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --body "$MESSAGE"
+          gh issue edit "$ISSUE_NUMBER" --add-label "needs-clarification"
+          gh issue edit "$ISSUE_NUMBER" --remove-label "approved"
+
+      - name: Add member (no conflict)
+        if: steps.check.outputs.status == 'clear'
+        id: add
+        env:
+          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: node tools/process-issue.js add
+
+      - name: Commit and push
+        if: steps.check.outputs.status == 'clear'
+        env:
+          NEW_ID: ${{ steps.add.outputs.new_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add d7k9x2.enc
+          git commit -m "Add family member: $NEW_ID"
+          git push
+
+      - name: Close issue on success
+        if: steps.check.outputs.status == 'clear'
+        env:
+          MESSAGE: ${{ steps.add.outputs.message }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --body "$MESSAGE"
+          gh issue edit "$ISSUE_NUMBER" --add-label "added"
+          gh issue close "$ISSUE_NUMBER"
+
+      - name: Notify Discord
+        if: steps.check.outputs.status == 'clear'
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          MESSAGE: ${{ steps.add.outputs.message }}
+        run: |
+          [ -n "$DISCORD_WEBHOOK" ] || exit 0
+          MSG=$(printf '**Member Added** ✅\n%s\n🔗 %s' "$MESSAGE" "$ISSUE_URL")
+          jq -n --arg content "$MSG" '{content: $content}' |
+            curl -s -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK"
+
+  # When admin replies "different person" on a conflict issue, force-add.
+  # Only comments from the repo owner/collaborators count; anyone else's replies are ignored.
+  resolve-conflict:
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'issue_comment' &&
+      contains(github.event.issue.labels.*.name, 'needs-clarification') &&
+      contains(github.event.issue.title, '[New Member]') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+    permissions:
+      contents: write
+      issues: write
+    concurrency:
+      group: family-data
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: Check if admin says different person
+        id: decision
+        env:
+          COMMENT: ${{ github.event.comment.body }}
+        run: |
+          COMMENT=$(printf '%s' "$COMMENT" | tr '[:upper:]' '[:lower:]')
+          if printf '%s' "$COMMENT" | grep -q "different person"; then
+            echo "action=add" >> "$GITHUB_OUTPUT"
+          elif printf '%s' "$COMMENT" | grep -q "same person"; then
+            echo "action=skip" >> "$GITHUB_OUTPUT"
+          else
+            echo "action=none" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.decision.outputs.action == 'add'
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Force add member
+        if: steps.decision.outputs.action == 'add'
+        id: add
+        env:
+          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: node tools/process-issue.js add
+
+      - name: Commit and push
+        if: steps.decision.outputs.action == 'add'
+        env:
+          NEW_ID: ${{ steps.add.outputs.new_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add d7k9x2.enc
+          git commit -m "Add family member (resolved conflict): $NEW_ID"
+          git push
+
+      - name: Close issue
+        if: steps.decision.outputs.action == 'add' || steps.decision.outputs.action == 'skip'
+        env:
+          ACTION: ${{ steps.decision.outputs.action }}
+          MESSAGE: ${{ steps.add.outputs.message }}
+        run: |
+          if [ "$ACTION" = "add" ]; then
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$(printf 'Conflict resolved — added as a different person.\n%s' "$MESSAGE")"
+            gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --add-label "added"
+          else
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "Understood — same person, no new entry needed."
+            gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --add-label "duplicate"
+          fi
+          gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label "needs-clarification"
+          gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY"

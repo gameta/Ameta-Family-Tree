@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contribute - Ameta Family Tree</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', 'Nirmala UI', 'Noto Sans Devanagari', Arial, sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; }
+a { color: #ff7a90; }
+
+.container { max-width: 620px; margin: 0 auto; padding: 24px 20px 40px; }
+
+.topline { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.back-link { color: #ff7a90; text-decoration: none; font-size: 14px; }
+.back-link:hover { text-decoration: underline; }
+.lang-btn {
+  padding: 6px 14px; border-radius: 16px; border: 1px solid #3a4a7a; background: #16213e;
+  color: #ff7a90; font-size: 14px; font-weight: bold; cursor: pointer; font-family: inherit;
+}
+
+h1 { color: #e94560; font-size: 24px; margin-bottom: 6px; }
+.subtitle { color: #b4b8c8; font-size: 15px; margin-bottom: 18px; line-height: 1.5; }
+
+.notice {
+  padding: 12px 14px; border-radius: 8px; background: #2a1f10; border: 1px solid #6b4e16;
+  color: #f0d49a; font-size: 14px; line-height: 1.55; margin-bottom: 22px;
+}
+.notice a { color: #ffd27a; }
+
+/* Chooser cards */
+.chooser { display: flex; gap: 14px; margin-bottom: 10px; }
+.card {
+  flex: 1; padding: 16px 18px; background: #16213e; border: 2px solid #0f3460;
+  border-radius: 10px; cursor: pointer; transition: border-color 0.2s; text-align: left;
+  color: inherit; font-family: inherit;
+}
+.card:hover, .card.active { border-color: #e94560; }
+.card .icon { font-size: 26px; display: block; margin-bottom: 6px; }
+.card .card-title { display: block; color: #ff7a90; font-size: 17px; font-weight: bold; margin-bottom: 4px; }
+.card .card-text { display: block; color: #b4b8c8; font-size: 13px; line-height: 1.45; }
+.import-link { display: inline-block; margin: 6px 0 26px; font-size: 13px; color: #a3a8bf; background: none; border: none; cursor: pointer; text-decoration: underline; font-family: inherit; text-align: left; }
+.import-link.active { color: #ff7a90; }
+
+/* Form */
+.form-section { display: none; }
+.form-section.active { display: block; }
+.section-title { color: #eee; font-size: 16px; margin-bottom: 8px; }
+
+label { display: block; color: #ddd; font-size: 15px; margin-top: 18px; margin-bottom: 5px; }
+label .required { color: #ff7a90; }
+
+input[type="text"], select, textarea {
+  width: 100%; padding: 12px 14px; border-radius: 6px;
+  border: 1px solid #2d4a80; background: #16213e; color: #eee; font-size: 16px;
+  font-family: inherit;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid #ff7a90; outline-offset: 1px; }
+input::placeholder, textarea::placeholder { color: #8d93ad; }
+textarea { resize: vertical; min-height: 84px; }
+select { appearance: auto; }
+
+.hint { color: #a3a8bf; font-size: 13px; margin-top: 4px; line-height: 1.45; }
+.callout { margin-top: 4px; padding: 10px 12px; border-radius: 6px; background: #16213e; border-left: 3px solid #4a7bd0; color: #c6cbe0; font-size: 14px; line-height: 1.5; }
+
+.btn-submit {
+  margin-top: 26px; padding: 14px 28px; border-radius: 8px; border: none;
+  background: #c73e54; color: #fff; font-size: 17px; font-weight: bold;
+  cursor: pointer; width: 100%; font-family: inherit;
+}
+.btn-submit:hover { background: #b0354a; }
+
+/* Photo steps + GitHub mock-up */
+.steps { margin: 6px 0 4px 22px; color: #d4d8e6; font-size: 15px; line-height: 1.6; }
+.steps li { margin-bottom: 6px; }
+.mock-caption { color: #a3a8bf; font-size: 13px; margin: 14px 0 6px; }
+.gh-mock { border: 1px solid #30363d; border-radius: 8px; background: #0d1117; padding: 14px; font-family: -apple-system, 'Segoe UI', Arial, sans-serif; }
+.gh-mock .gh-label { color: #e6edf3; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.gh-mock .gh-label span { color: #f85149; }
+.gh-box { border: 2px dashed #2f81f7; border-radius: 6px; background: #0d1a2b; }
+.gh-drop { padding: 18px 12px; text-align: center; color: #7fb1ff; font-size: 15px; font-weight: 600; }
+.gh-drop .arrow { display: block; font-size: 26px; margin-bottom: 4px; }
+.gh-foot { border-top: 1px dashed #30363d; padding: 6px 10px; color: #8d96a0; font-size: 12px; }
+.gh-create { margin-top: 12px; text-align: right; }
+.gh-create span { display: inline-block; background: #238636; color: #fff; font-size: 13px; font-weight: 600; padding: 5px 14px; border-radius: 6px; }
+
+.preview { display: none; margin-top: 20px; padding: 16px; background: #16213e; border-radius: 8px; border: 1px solid #2d4a80; }
+.preview h3 { color: #3ddc97; margin-bottom: 10px; font-size: 15px; }
+.preview pre { color: #d4d8e6; font-size: 13px; white-space: pre-wrap; word-wrap: break-word; }
+
+.done { display: none; margin-top: 20px; padding: 16px 18px; border-radius: 8px; background: #10281f; border: 1px solid #1d6b4a; color: #bff0d8; font-size: 15px; line-height: 1.6; }
+.done h3 { color: #3ddc97; font-size: 16px; margin-bottom: 6px; }
+.done a { color: #7fe8b8; font-weight: bold; }
+.done p + p { margin-top: 8px; }
+
+@media (max-width: 600px) {
+  .container { padding: 16px 14px 32px; }
+  h1 { font-size: 21px; }
+  .chooser { gap: 10px; }
+  .card { padding: 12px; }
+  .card .icon { font-size: 22px; }
+  .card .card-title { font-size: 15px; }
+  .card .card-text { font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="topline">
+    <a href="index3.html" class="back-link" data-i18n="back">&larr; Back to Family Tree</a>
+    <button class="lang-btn" id="lang-btn" onclick="toggleLang()">हिंदी</button>
+  </div>
+
+  <h1 data-i18n="title">Contribute to the Family Tree</h1>
+  <p class="subtitle" data-i18n="subtitle">Choose how you'd like to add to the tree. Everything is checked by the admin before it appears.</p>
+
+  <p class="notice" data-i18n-html="notice"></p>
+
+  <div class="chooser">
+    <button class="card active" onclick="showForm('photo')" id="card-photo">
+      <span class="icon" aria-hidden="true">📷</span>
+      <span class="card-title" data-i18n="cardPhotoTitle">Upload a Photo</span>
+      <span class="card-text" data-i18n="cardPhotoText">A photo or drawing of a family tree &mdash; names are read automatically</span>
+    </button>
+    <button class="card" onclick="showForm('member')" id="card-member">
+      <span class="icon" aria-hidden="true">👤</span>
+      <span class="card-title" data-i18n="cardMemberTitle">Suggest a Member</span>
+      <span class="card-text" data-i18n="cardMemberText">Add one person with their details and relatives</span>
+    </button>
+  </div>
+  <button class="import-link" id="card-import" onclick="showForm('import')" data-i18n="importLink">Have GEDCOM or JSON data from a family tree app? Import it</button>
+
+  <!-- Upload a Photo / Drawing -->
+  <div id="form-photo" class="form-section active">
+    <h2 class="section-title" data-i18n="howTitle">How it works</h2>
+    <ol class="steps">
+      <li data-i18n-html="step1"></li>
+      <li data-i18n-html="step2"></li>
+      <li data-i18n-html="step3"></li>
+    </ol>
+
+    <p class="mock-caption" data-i18n="mockCaption">What you'll see on GitHub:</p>
+    <div class="gh-mock" aria-hidden="true">
+      <div class="gh-label">Photo(s) of the Tree <span>*</span></div>
+      <div class="gh-box">
+        <div class="gh-drop"><span class="arrow">⬇</span><span data-i18n="mockDrop">Drop or attach your photo here</span></div>
+        <div class="gh-foot">Paste, drop, or click to add files</div>
+      </div>
+      <div class="gh-create"><span>Create</span></div>
+    </div>
+    <p class="hint" data-i18n="photoTips">Tip: clear, well-lit, straight-on photos work best. Several pages are fine.</p>
+
+    <label for="p-submitter"><span data-i18n="yourName">Your Name / Relation</span> <span class="required">*</span></label>
+    <input type="text" id="p-submitter" data-i18n-ph="yourNamePh" placeholder="e.g. Gaurav (grandson)">
+
+    <label for="p-surname" data-i18n="surname">Family Surname</label>
+    <input type="text" id="p-surname" data-i18n-ph="surnamePh" placeholder="e.g. Ameta">
+    <p class="hint" data-i18n="surnameHint">Added to names on the drawing that are written without a surname</p>
+
+    <label for="p-connection" data-i18n="connection">How does this connect to the existing tree?</label>
+    <textarea id="p-connection" data-i18n-ph="connectionPh" placeholder="e.g. The person at the top is Raj Vallabh Ameta's younger brother"></textarea>
+
+    <label for="p-notes" data-i18n="notes">Additional Notes</label>
+    <textarea id="p-notes" data-i18n-ph="photoNotesPh" placeholder="e.g. Names are written in Hindi; covers the Bagidora branch"></textarea>
+
+    <p class="hint" data-i18n="prefillNote">These details are filled in for you on GitHub.</p>
+    <button class="btn-submit" onclick="submitPhoto()" data-i18n="continueGitHub">Continue to GitHub →</button>
+  </div>
+
+  <!-- Suggest a Member -->
+  <div id="form-member" class="form-section">
+    <p class="callout" data-i18n="englishNames">Please write names in English letters (e.g. Ramesh Ameta) so they match the names already in the tree.</p>
+
+    <label for="m-name"><span data-i18n="fullName">Full Name</span> <span class="required">*</span></label>
+    <input type="text" id="m-name" placeholder="e.g. Ramesh Ameta" required>
+
+    <label for="m-gender"><span data-i18n="gender">Gender</span> <span class="required">*</span></label>
+    <select id="m-gender">
+      <option value="" data-i18n="select">Select...</option>
+      <option value="Male" data-i18n="male">Male</option>
+      <option value="Female" data-i18n="female">Female</option>
+    </select>
+
+    <label for="m-father" data-i18n="father">Father's Name</label>
+    <input type="text" id="m-father" placeholder="e.g. Suresh Ameta">
+    <p class="hint" data-i18n="fatherHint">Should be someone already in the tree, or also being suggested</p>
+
+    <label for="m-mother" data-i18n="mother">Mother's Name</label>
+    <input type="text" id="m-mother" placeholder="e.g. Kamla Ameta">
+
+    <label for="m-spouse" data-i18n="spouse">Spouse's Name</label>
+    <input type="text" id="m-spouse" placeholder="e.g. Sunita Ameta">
+
+    <label for="m-birth" data-i18n="birthYear">Birth Year (approximate)</label>
+    <input type="text" id="m-birth" inputmode="numeric" placeholder="e.g. 1975">
+
+    <label for="m-gotra" data-i18n="gotra">Gotra</label>
+    <input type="text" id="m-gotra" placeholder="e.g. Kashyap">
+
+    <label for="m-town" data-i18n="town">Native Town / Village</label>
+    <input type="text" id="m-town" placeholder="e.g. Bagidora">
+
+    <label for="m-children" data-i18n="children">Children</label>
+    <textarea id="m-children" data-i18n-ph="childrenPh" placeholder="List children names, one per line"></textarea>
+
+    <label for="m-notes" data-i18n="notes">Additional Notes</label>
+    <textarea id="m-notes" data-i18n-ph="memberNotesPh" placeholder="e.g. Eldest son of Suresh ji, settled in Udaipur"></textarea>
+
+    <label for="m-submitter"><span data-i18n="yourName">Your Name / Relation</span> <span class="required">*</span></label>
+    <input type="text" id="m-submitter" data-i18n-ph="yourNamePh" placeholder="e.g. Gaurav (grandson)">
+
+    <button class="btn-submit" onclick="submitMember()" data-i18n="previewSubmit">Preview &amp; Submit</button>
+  </div>
+
+  <!-- Import Tree Data -->
+  <div id="form-import" class="form-section">
+    <label for="i-format"><span data-i18n="format">Data Format</span> <span class="required">*</span></label>
+    <select id="i-format">
+      <option value="" data-i18n="select">Select...</option>
+      <option value="GEDCOM">GEDCOM</option>
+      <option value="JSON">JSON</option>
+    </select>
+
+    <label for="i-data"><span data-i18n="treeData">Family Tree Data</span> <span class="required">*</span></label>
+    <textarea id="i-data" style="min-height:200px;" data-i18n-ph="treeDataPh" placeholder="Paste your GEDCOM or JSON data here..."></textarea>
+
+    <label for="i-notes" data-i18n="importNotes">Notes</label>
+    <textarea id="i-notes" data-i18n-ph="importNotesPh" placeholder="e.g. This covers the Bagidora branch, 3 generations"></textarea>
+
+    <label for="i-submitter"><span data-i18n="yourName">Your Name / Relation</span> <span class="required">*</span></label>
+    <input type="text" id="i-submitter" data-i18n-ph="yourNamePh" placeholder="e.g. Gaurav (grandson)">
+
+    <button class="btn-submit" onclick="submitImport()" data-i18n="previewSubmit">Preview &amp; Submit</button>
+  </div>
+
+  <div id="preview-box" class="preview">
+    <h3 data-i18n="previewTitle">Preview — check before submitting</h3>
+    <pre id="preview-text"></pre>
+    <button class="btn-submit" id="preview-submit" style="margin-top:14px;" data-i18n="submitGitHub">Submit to GitHub</button>
+  </div>
+
+  <div id="done-box" class="done" role="status">
+    <h3 data-i18n="doneTitle">GitHub has opened in a new tab</h3>
+    <p id="done-next"></p>
+    <p><span data-i18n="doneNotOpen">Didn't open?</span> <a id="done-retry" href="#" target="_blank" rel="noopener" data-i18n="doneOpenHere">Open it here</a></p>
+    <p><span data-i18n="doneTrack">GitHub will email you when the admin replies. To check on it any time:</span>
+      <a id="done-track" href="#" target="_blank" rel="noopener" data-i18n="doneMine">See my submissions</a></p>
+  </div>
+</div>
+
+<script>
+const REPO = 'gameta/Ameta-Family-Tree';
+const SIGNUP = 'https://github.com/signup';
+// Family Discord invite (e.g. https://discord.gg/abc123). Leave empty to show plain text without a link.
+const DISCORD_INVITE = 'https://discord.gg/jc39wuNt3';
+const discord = text => DISCORD_INVITE ? `<a href="${DISCORD_INVITE}" target="_blank" rel="noopener">${text}</a>` : text;
+
+const STRINGS = {
+  en: {
+    back: '← Back to Family Tree',
+    title: 'Contribute to the Family Tree',
+    subtitle: "Choose how you'd like to add to the tree. Everything is checked by the admin before it appears.",
+    notice: `<b>Before you start:</b> sending needs a free <a href="${SIGNUP}" target="_blank" rel="noopener">GitHub account</a>, and submissions are <b>public</b> &mdash; anyone with the link can see them.<br><b>No GitHub account?</b> Just post the photo or details in our ${discord('family Discord')} instead.`,
+    cardPhotoTitle: 'Upload a Photo',
+    cardPhotoText: 'A photo or drawing of a family tree — names are read automatically',
+    cardMemberTitle: 'Suggest a Member',
+    cardMemberText: 'Add one person with their details and relatives',
+    importLink: 'Have GEDCOM or JSON data from a family tree app? Import it',
+    howTitle: 'How it works',
+    step1: 'Fill in the details below and press <b>Continue to GitHub</b>.',
+    step2: 'On GitHub, <b>add your photo(s) to the “Photo(s) of the Tree” box</b> &mdash; drag them in, or on a phone tap the box and choose from your gallery. Wait for the upload to finish, then press <b>Create</b>.',
+    step3: 'The names and relationships are read automatically. The admin checks them before anything is added.',
+    mockCaption: "What you'll see on GitHub:",
+    mockDrop: 'Drop or attach your photo here',
+    photoTips: 'Tip: clear, well-lit, straight-on photos work best. Several pages are fine.',
+    yourName: 'Your Name / Relation',
+    yourNamePh: 'e.g. Gaurav (grandson)',
+    surname: 'Family Surname',
+    surnamePh: 'e.g. Ameta',
+    surnameHint: 'Added to names on the drawing that are written without a surname',
+    connection: 'How does this connect to the existing tree?',
+    connectionPh: "e.g. The person at the top is Raj Vallabh Ameta's younger brother",
+    notes: 'Additional Notes',
+    photoNotesPh: 'e.g. Names are written in Hindi; covers the Bagidora branch',
+    prefillNote: 'These details are filled in for you on GitHub.',
+    continueGitHub: 'Continue to GitHub →',
+    englishNames: 'Please write names in English letters (e.g. Ramesh Ameta) so they match the names already in the tree.',
+    fullName: 'Full Name',
+    gender: 'Gender',
+    select: 'Select...',
+    male: 'Male',
+    female: 'Female',
+    father: "Father's Name",
+    fatherHint: 'Should be someone already in the tree, or also being suggested',
+    mother: "Mother's Name",
+    spouse: "Spouse's Name",
+    birthYear: 'Birth Year (approximate)',
+    gotra: 'Gotra',
+    town: 'Native Town / Village',
+    children: 'Children',
+    childrenPh: 'List children names, one per line',
+    memberNotesPh: 'e.g. Eldest son of Suresh ji, settled in Udaipur',
+    previewSubmit: 'Preview & Submit',
+    format: 'Data Format',
+    treeData: 'Family Tree Data',
+    treeDataPh: 'Paste your GEDCOM or JSON data here...',
+    importNotes: 'Notes',
+    importNotesPh: 'e.g. This covers the Bagidora branch, 3 generations',
+    previewTitle: 'Preview — check before submitting',
+    submitGitHub: 'Submit to GitHub',
+    doneTitle: 'GitHub has opened in a new tab',
+    donePhoto: 'Add your photo(s) to the “Photo(s) of the Tree” box, wait for the upload to finish, then press <b>Create</b>.',
+    doneForm: 'Check the details there and press <b>Create</b>.',
+    doneNotOpen: "Didn't open?",
+    doneOpenHere: 'Open it here',
+    doneTrack: 'GitHub will email you when the admin replies. To check on it any time:',
+    doneMine: 'See my submissions',
+    errName: 'Please enter the full name.',
+    errGender: 'Please select a gender.',
+    errSubmitter: 'Please enter your name / relation.',
+    errFormat: 'Please select a data format.',
+    errData: 'Please paste your tree data.',
+    langBtn: 'हिंदी',
+  },
+  hi: {
+    back: '← परिवार वृक्ष पर वापस',
+    title: 'परिवार वृक्ष में योगदान दें',
+    subtitle: 'चुनें कि आप वृक्ष में क्या जोड़ना चाहते हैं। दिखने से पहले सब कुछ एडमिन द्वारा जाँचा जाता है।',
+    notice: `<b>शुरू करने से पहले:</b> भेजने के लिए एक मुफ़्त <a href="${SIGNUP}" target="_blank" rel="noopener">GitHub खाता</a> चाहिए, और भेजी गई जानकारी <b>सार्वजनिक</b> होती है &mdash; लिंक वाला कोई भी इसे देख सकता है।<br><b>GitHub खाता नहीं है?</b> फ़ोटो या जानकारी सीधे हमारे ${discord('परिवार के Discord')} में भेज दें।`,
+    cardPhotoTitle: 'फ़ोटो भेजें',
+    cardPhotoText: 'परिवार वृक्ष की फ़ोटो या चित्र — नाम अपने आप पढ़े जाते हैं',
+    cardMemberTitle: 'सदस्य जोड़ें',
+    cardMemberText: 'एक व्यक्ति को उनकी जानकारी और रिश्तेदारों के साथ जोड़ें',
+    importLink: 'किसी फ़ैमिली-ट्री ऐप का GEDCOM या JSON डेटा है? उसे इम्पोर्ट करें',
+    howTitle: 'कैसे काम करता है',
+    step1: 'नीचे जानकारी भरें और <b>GitHub पर आगे बढ़ें</b> दबाएँ।',
+    step2: 'GitHub पर <b>“Photo(s) of the Tree” बॉक्स में अपनी फ़ोटो जोड़ें</b> &mdash; उन्हें खींचकर डालें, या फ़ोन पर बॉक्स को छूकर गैलरी से चुनें। अपलोड पूरा होने दें, फिर <b>Create</b> दबाएँ।',
+    step3: 'नाम और रिश्ते अपने आप पढ़े जाते हैं। कुछ भी जोड़ने से पहले एडमिन उन्हें जाँचते हैं।',
+    mockCaption: 'GitHub पर आपको यह दिखेगा:',
+    mockDrop: 'अपनी फ़ोटो यहाँ डालें',
+    photoTips: 'सुझाव: साफ़, अच्छी रोशनी वाली, सामने से ली गई फ़ोटो सबसे अच्छी रहती है। कई पन्ने भी भेज सकते हैं।',
+    yourName: 'आपका नाम / रिश्ता',
+    yourNamePh: 'जैसे Gaurav (पोता)',
+    surname: 'परिवार का उपनाम',
+    surnamePh: 'जैसे Ameta',
+    surnameHint: 'चित्र में जिन नामों के साथ उपनाम नहीं लिखा है, उनमें यह जोड़ा जाएगा',
+    connection: 'यह मौजूदा वृक्ष से कैसे जुड़ता है?',
+    connectionPh: 'जैसे सबसे ऊपर वाले व्यक्ति राज वल्लभ अमेटा के छोटे भाई हैं',
+    notes: 'अन्य जानकारी',
+    photoNotesPh: 'जैसे नाम हिंदी में लिखे हैं; यह बागीदौरा शाखा का है',
+    prefillNote: 'यह जानकारी GitHub पर अपने आप भर दी जाएगी।',
+    continueGitHub: 'GitHub पर आगे बढ़ें →',
+    englishNames: 'कृपया नाम अंग्रेज़ी अक्षरों में लिखें (जैसे Ramesh Ameta) ताकि वे वृक्ष में पहले से मौजूद नामों से मेल खाएँ।',
+    fullName: 'पूरा नाम',
+    gender: 'लिंग',
+    select: 'चुनें...',
+    male: 'पुरुष',
+    female: 'महिला',
+    father: 'पिता का नाम',
+    fatherHint: 'वृक्ष में पहले से मौजूद, या साथ में जोड़े जा रहे व्यक्ति',
+    mother: 'माता का नाम',
+    spouse: 'पति / पत्नी का नाम',
+    birthYear: 'जन्म वर्ष (लगभग)',
+    gotra: 'गोत्र',
+    town: 'मूल गाँव / कस्बा',
+    children: 'बच्चे',
+    childrenPh: 'बच्चों के नाम, हर पंक्ति में एक',
+    memberNotesPh: 'जैसे सुरेश जी के सबसे बड़े बेटे, उदयपुर में रहते हैं',
+    previewSubmit: 'देखें और भेजें',
+    format: 'डेटा फ़ॉर्मेट',
+    treeData: 'परिवार वृक्ष डेटा',
+    treeDataPh: 'अपना GEDCOM या JSON डेटा यहाँ चिपकाएँ...',
+    importNotes: 'टिप्पणी',
+    importNotesPh: 'जैसे इसमें बागीदौरा शाखा की 3 पीढ़ियाँ हैं',
+    previewTitle: 'भेजने से पहले जाँच लें',
+    submitGitHub: 'GitHub पर भेजें',
+    doneTitle: 'GitHub नई टैब में खुल गया है',
+    donePhoto: '“Photo(s) of the Tree” बॉक्स में अपनी फ़ोटो जोड़ें, अपलोड पूरा होने दें, फिर <b>Create</b> दबाएँ।',
+    doneForm: 'वहाँ जानकारी जाँचें और <b>Create</b> दबाएँ।',
+    doneNotOpen: 'नहीं खुला?',
+    doneOpenHere: 'यहाँ खोलें',
+    doneTrack: 'एडमिन के जवाब देने पर GitHub आपको ईमेल करेगा। कभी भी स्थिति देखने के लिए:',
+    doneMine: 'मेरी भेजी जानकारी देखें',
+    errName: 'कृपया पूरा नाम लिखें।',
+    errGender: 'कृपया लिंग चुनें।',
+    errSubmitter: 'कृपया अपना नाम / रिश्ता लिखें।',
+    errFormat: 'कृपया डेटा फ़ॉर्मेट चुनें।',
+    errData: 'कृपया अपना वृक्ष डेटा चिपकाएँ।',
+    langBtn: 'English',
+  },
+};
+
+let lang = localStorage.getItem('suggest-lang') === 'hi' ? 'hi' : 'en';
+let doneKey = null; // which "next step" text the done box shows
+const t = key => STRINGS[lang][key] ?? STRINGS.en[key];
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.getElementById('lang-btn').textContent = t('langBtn');
+  if (doneKey) document.getElementById('done-next').innerHTML = t(doneKey);
+}
+
+function toggleLang() {
+  lang = lang === 'en' ? 'hi' : 'en';
+  localStorage.setItem('suggest-lang', lang);
+  applyLang();
+}
+
+function showForm(type) {
+  for (const k of ['photo', 'member', 'import']) {
+    document.getElementById('form-' + k).classList.toggle('active', type === k);
+    document.getElementById('card-' + k).classList.toggle('active', type === k);
+  }
+  document.getElementById('preview-box').style.display = 'none';
+  document.getElementById('done-box').style.display = 'none';
+}
+
+// Opens GitHub and shows what to do there, plus a fallback link (popup blockers) and tracking.
+function openGitHub(url, nextKey) {
+  window.open(url, '_blank', 'noopener');
+  doneKey = nextKey;
+  document.getElementById('done-next').innerHTML = t(nextKey);
+  document.getElementById('done-retry').href = url;
+  document.getElementById('done-track').href =
+    `https://github.com/${REPO}/issues?q=` + encodeURIComponent('is:issue author:@me');
+  const box = document.getElementById('done-box');
+  box.style.display = 'block';
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// Photos can't be attached through a URL, so this opens the tree-photo issue form with the
+// text fields pre-filled; the submitter adds the photo on GitHub.
+function submitPhoto() {
+  const submitter = document.getElementById('p-submitter').value.trim();
+  if (!submitter) return alert(t('errSubmitter'));
+  const params = {
+    template: 'tree-photo.yml',
+    title: `[Tree Photo] from ${submitter}`,
+    submitter,
+    surname: document.getElementById('p-surname').value.trim(),
+    connection: document.getElementById('p-connection').value.trim(),
+    notes: document.getElementById('p-notes').value.trim(),
+  };
+  for (const k of Object.keys(params)) if (!params[k]) delete params[k];
+  openGitHub(`https://github.com/${REPO}/issues/new?` + new URLSearchParams(params).toString(), 'donePhoto');
+}
+
+// The "**Key:** value" body format below is parsed by tools/process-issue.js — keep keys in English.
+function submitMember() {
+  const name = document.getElementById('m-name').value.trim();
+  const gender = document.getElementById('m-gender').value;
+  const submitter = document.getElementById('m-submitter').value.trim();
+
+  if (!name) return alert(t('errName'));
+  if (!gender) return alert(t('errGender'));
+  if (!submitter) return alert(t('errSubmitter'));
+
+  const fields = {
+    'Full Name': name,
+    'Gender': gender,
+    'Father\'s Name': document.getElementById('m-father').value.trim(),
+    'Mother\'s Name': document.getElementById('m-mother').value.trim(),
+    'Spouse\'s Name': document.getElementById('m-spouse').value.trim(),
+    'Birth Year': document.getElementById('m-birth').value.trim(),
+    'Gotra': document.getElementById('m-gotra').value.trim(),
+    'Native Town': document.getElementById('m-town').value.trim(),
+    'Children': document.getElementById('m-children').value.trim(),
+    'Additional Notes': document.getElementById('m-notes').value.trim(),
+    'Submitted By': submitter,
+  };
+
+  let body = '';
+  for (const [key, val] of Object.entries(fields)) {
+    if (val) body += `**${key}:** ${val}\n`;
+  }
+
+  const title = `[New Member] ${name}`;
+  showPreview(title, body);
+}
+
+function submitImport() {
+  const format = document.getElementById('i-format').value;
+  const data = document.getElementById('i-data').value.trim();
+  const submitter = document.getElementById('i-submitter').value.trim();
+
+  if (!format) return alert(t('errFormat'));
+  if (!data) return alert(t('errData'));
+  if (!submitter) return alert(t('errSubmitter'));
+
+  const notes = document.getElementById('i-notes').value.trim();
+
+  let body = `**Format:** ${format}\n**Submitted By:** ${submitter}\n`;
+  if (notes) body += `**Notes:** ${notes}\n`;
+  body += `\n\`\`\`\n${data}\n\`\`\``;
+
+  const title = `[Import] ${format} data from ${submitter}`;
+  showPreview(title, body);
+}
+
+function showPreview(title, body) {
+  const box = document.getElementById('preview-box');
+  document.getElementById('preview-text').textContent = `Title: ${title}\n\n${body}`;
+  document.getElementById('done-box').style.display = 'none';
+  box.style.display = 'block';
+  box.scrollIntoView({ behavior: 'smooth' });
+
+  document.getElementById('preview-submit').onclick = function () {
+    const url = `https://github.com/${REPO}/issues/new?` + new URLSearchParams({
+      title: title,
+      body: body,
+      labels: 'pending-review',
+    }).toString();
+    openGitHub(url, 'doneForm');
+  };
+}
+
+applyLang();
+</script>
+</body>
+</html>

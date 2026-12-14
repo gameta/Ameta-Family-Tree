@@ -1,0 +1,31 @@
+name: Notify Discord on New Submission
+
+on:
+  issues:
+    types: [opened]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    # Labels passed in a new-issue URL are dropped for people without write access,
+    # so also match on the title prefixes that suggest.html and the templates use.
+    if: >
+      contains(github.event.issue.labels.*.name, 'pending-review') ||
+      startsWith(github.event.issue.title, '[New Member]') ||
+      startsWith(github.event.issue.title, '[Import]') ||
+      startsWith(github.event.issue.title, '[Tree Photo]')
+    permissions: {}
+    steps:
+      - name: Send Discord notification
+        # Issue text is passed via env and JSON-encoded with jq, never pasted into the script.
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          TITLE: ${{ github.event.issue.title }}
+          URL: ${{ github.event.issue.html_url }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+          LABELS: ${{ join(github.event.issue.labels.*.name, ', ') }}
+        run: |
+          [ -n "$DISCORD_WEBHOOK" ] || { echo "DISCORD_WEBHOOK not set"; exit 0; }
+          MSG=$(printf '**New Family Tree Submission**\n👤 By: %s\n📝 %s\n🏷️ %s\n🔗 %s' "$AUTHOR" "$TITLE" "$LABELS" "$URL")
+          jq -n --arg content "$MSG" '{content: $content}' |
+            curl -s -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK"

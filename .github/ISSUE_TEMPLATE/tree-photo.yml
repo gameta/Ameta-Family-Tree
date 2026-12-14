@@ -1,0 +1,53 @@
+name: Upload a Family Tree Photo / Drawing
+description: Share a photo or drawing of a family tree; it will be read automatically and reviewed by the admin before anything is added
+title: "[Tree Photo] "
+labels: ["photo-submission", "pending-review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### 📷 Add your photo(s) to the "Photo(s) of the Tree" box below, then press **Create**
+        Drag the photo into the box, or on a phone tap the box and choose from your gallery. Wait until the upload finishes.
+
+        **नीचे "Photo(s) of the Tree" बॉक्स में अपनी फ़ोटो जोड़ें, फिर Create दबाएँ।** फ़ोटो को खींचकर डालें, या फ़ोन पर बॉक्स को छूकर गैलरी से चुनें। अपलोड पूरा होने दें।
+
+        Clear, well-lit, straight-on photos work best · साफ़ और सामने से ली गई फ़ोटो सबसे अच्छी रहती है।
+        This page is public — anyone with the link can see the photo · यह पेज सार्वजनिक है।
+
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo(s) of the Tree
+      description: Drop image files here and wait for the upload to finish (a line like ![image](...) appears) · फ़ोटो यहाँ डालें और अपलोड पूरा होने दें
+      placeholder: Drop photos here
+    validations:
+      required: true
+
+  - type: input
+    id: surname
+    attributes:
+      label: Family Surname
+      description: Added to names on the drawing that have no surname written · बिना उपनाम वाले नामों में जोड़ा जाएगा
+      placeholder: e.g. Ameta
+
+  - type: textarea
+    id: connection
+    attributes:
+      label: How does this connect to the existing tree?
+      description: Who on the drawing is already in the tree, and how? · चित्र में कौन पहले से वृक्ष में है, और कैसे?
+      placeholder: e.g. The person at the top is Raj Vallabh Ameta's younger brother
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional Notes
+      placeholder: e.g. Names are written in Hindi; the drawing covers the Bagidora branch
+
+  - type: input
+    id: submitter
+    attributes:
+      label: Your Name / Relation
+      description: So the admin knows who is sharing this · आपका नाम / रिश्ता
+      placeholder: e.g. Gaurav (grandson)
+    validations:
+      required: true

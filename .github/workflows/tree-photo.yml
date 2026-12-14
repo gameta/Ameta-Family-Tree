@@ -1,0 +1,102 @@
+name: Tree Photo Submission
+
+# 1. A "[Tree Photo]" issue is opened (or edited to add the photo, or labelled `re-extract`):
+#    the photo is read with a free GitHub Models vision model and a draft is posted as a comment.
+# 2. The admin checks/edits the draft and adds the `approved` label: the draft is merged into
+#    the encrypted tree data, committed, and the issue is closed.
+#
+# All issue/comment text is handled inside tools/tree-photo.js, never interpolated into shell.
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    if: >
+      startsWith(github.event.issue.title, '[Tree Photo]') &&
+      github.event.issue.state == 'open' &&
+      !contains(github.event.issue.labels.*.name, 'added') &&
+      (github.event.action == 'opened' ||
+       (github.event.action == 'edited' && github.event.changes.body) ||
+       (github.event.action == 'labeled' && github.event.label.name == 're-extract'))
+    permissions:
+      contents: read
+      issues: write
+      models: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure ImageMagick (used to shrink photos)
+        run: command -v magick || command -v convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
+
+      - name: Read photo and post draft
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          EVENT_ACTION: ${{ github.event.action }}
+        run: node tools/tree-photo.js extract
+
+      - name: Clear re-extract label
+        if: github.event.action == 'labeled'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label re-extract || true
+
+  add:
+    runs-on: ubuntu-latest
+    if: >
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'approved' &&
+      startsWith(github.event.issue.title, '[Tree Photo]') &&
+      !contains(github.event.issue.labels.*.name, 'added')
+    permissions:
+      contents: write
+      issues: write
+    # Serialise every job that rewrites d7k9x2.enc so pushes never race.
+    concurrency:
+      group: family-data
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Merge reviewed draft into the tree
+        id: add
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+        run: node tools/tree-photo.js add
+
+      - name: Commit and push
+        if: steps.add.outputs.status == 'added'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add d7k9x2.enc
+          git commit -m "Add family members from tree photo (issue #$ISSUE_NUMBER)"
+          git push
+
+      - name: Report and close
+        if: steps.add.outputs.status == 'added'
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" -F "$RUNNER_TEMP/tree-photo-result.md"
+          gh label create added --repo "$GITHUB_REPOSITORY" --color 0e8a16 --description "Added to the tree" 2>/dev/null || true
+          gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --add-label added
+          gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label pending-review || true
+          gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY"
+
+      - name: Report problem
+        if: steps.add.outputs.status == 'error' || steps.add.outputs.status == 'conflict'
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" -F "$RUNNER_TEMP/tree-photo-result.md"
+          gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label approved || true
